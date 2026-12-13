@@ -2,7 +2,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="A synthetic settlement reference-data release register. Inspect why a draft instruction is held, scheduled or eligible.">
 <title>Settlement Instruction Release Register</title>
-<link rel="stylesheet" href="style.css"><script src="register-data.js" defer></script><script src="rules.js" defer></script><script src="app.js" defer></script>
+<link rel="stylesheet" href="style.css?v=dec14-visual"><script src="register-data.js" defer></script><script src="rules.js?v=dec14-visual" defer></script><script src="app.js?v=dec14-visual" defer></script>
 </head><body><main class="sheet">
 <header class="mast">
  <div><p class="eyebrow">OPERATIONS EVIDENCE / REGISTRY 06</p><h1>Settlement instruction<br><em>release register</em></h1>
@@ -26,6 +26,26 @@
   <div class="bookhead"><div><p class="eyebrow">01 / AFFECTED INSTRUCTIONS</p><h2 id="book">Review ledger</h2></div><button id="export" type="button">Export scoped rows ↓</button></div>
   <dl class="rollup"><div><dt>Filed in scope</dt><dd id="filed">0</dd></div><div><dt>Eligible</dt><dd id="eligible">0</dd></div><div><dt>Scheduled</dt><dd id="scheduled">0</dd></div><div><dt>Held</dt><dd id="held">0</dd></div></dl>
   <p class="scope-note" id="scope-note"></p>
+  <figure class="decision-flow" aria-labelledby="flow-heading" aria-describedby="flow-help">
+   <figcaption><p class="eyebrow">DECISION TRACE / FOUR EXITS</p><h3 id="flow-heading">Where the filings land</h3>
+    <p id="flow-help">Ribbon thickness is each outcome’s share of all filings in scope, before the register-view filter.</p></figcaption>
+   <div class="flow-layout">
+    <svg viewBox="0 0 232 124" aria-hidden="true" focusable="false">
+     <path class="flow-guide" d="M9 10v104m208-104v104"></path>
+     <path class="flow-ribbon eligible" id="flow-eligible"></path>
+     <path class="flow-ribbon scheduled" id="flow-scheduled"></path>
+     <path class="flow-ribbon evidence" id="flow-evidence"></path>
+     <path class="flow-ribbon control" id="flow-control"></path>
+    </svg>
+    <dl id="flow-values">
+     <div><dt><i class="flow-key eligible"></i>Release eligible</dt><dd id="flow-count-eligible">0</dd></div>
+     <div><dt><i class="flow-key scheduled"></i>Scheduled</dt><dd id="flow-count-scheduled">0</dd></div>
+     <div><dt><i class="flow-key evidence"></i>Evidence hold</dt><dd id="flow-count-evidence">0</dd></div>
+     <div><dt><i class="flow-key control"></i>Other holds</dt><dd id="flow-count-control">0</dd></div>
+    </dl>
+   </div>
+   <p id="flow-total" class="flow-total"></p>
+  </figure>
   <div class="table-shell"><table><thead><tr><th scope="col">Change</th><th scope="col">Venue / class</th><th scope="col">Start day</th><th scope="col">Decision</th></tr></thead><tbody id="rows"></tbody></table></div>
   <div class="pager"><button type="button" id="prev" aria-label="Previous page">← Prev</button><span id="page-label"></span><button type="button" id="next" aria-label="Next page">Next →</button></div>
   <aside class="inspection" aria-labelledby="detail-heading"><p class="eyebrow">02 / EVIDENCE FOLIO</p><h2 id="detail-heading" tabindex="-1">Select a change</h2><p id="detail-note">Open a change to inspect its effective interval and approval record.</p><dl id="evidence"></dl></aside>

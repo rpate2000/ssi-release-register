@@ -20,8 +20,14 @@
     const visible=classified.filter(r=>q.outcome==="all"||r.outcome===q.outcome);
     return {scope:scope.length, counts, visible};
   }
+
+  function splitFlow(review){
+    const count=k=>review.counts[k]||0;
+    const eligible=count("Release eligible"),scheduled=count("Scheduled"),evidence=count("Evidence required");
+    return {eligible,scheduled,evidence,control:review.scope-eligible-scheduled-evidence};
+  }
   const fields=["ticket","venue","tier","opened","effective","prior_until","maker","checker","approved","authority","verified","outcome"];
   function csv(rows,day=180){return [fields.join(","),...rows.map(r=>fields.map(k=>k==="approved"&&(!r.approved||r.approved>day)?"":r[k]).join(","))].join("\r\n")+"\r\n";}
-  const api={classify,review,csv};
+  const api={classify,review,splitFlow,csv};
   if(typeof module==="object"&&module.exports)module.exports=api;else root.ReleaseRules=api;
 })(typeof window==="object"?window:globalThis);

@@ -18,6 +18,31 @@
  };
  let past=null,current=null,page=0,size=12;
  const fmt=n=>new Intl.NumberFormat("en-IN").format(n);
+
+ const motion=matchMedia("(prefers-reduced-motion: reduce)");
+ let flowLast="",flowAnimation;
+ function drawFlow(result,animate){
+  const parts=ReleaseRules.splitFlow(result);
+  const fingerprint=Object.values(parts).join("/");
+  if(flowLast===fingerprint)return;
+  flowLast=fingerprint;
+  flowAnimation?.cancel();
+  let y=24,end=7;
+  for(const [key,n] of Object.entries(parts)){
+   const share=result.scope?n/result.scope:0;
+   const thickness=share*76;
+   const path=$("flow-"+key);
+   path.setAttribute("d",n?`M9 ${y} C91 ${y} 134 ${end} 217 ${end} V${end+thickness} C134 ${end+thickness} 91 ${y+thickness} 9 ${y+thickness}Z`:"");
+   $("flow-count-"+key).textContent=fmt(n)+" · "+new Intl.NumberFormat("en-IN",{maximumFractionDigits:1,style:"percent"}).format(share);
+   y+=thickness;end+=thickness+11;
+  }
+  $("flow-total").textContent=result.scope?fmt(result.scope)+" filings total · one exit per filing":"No filings in scope.";
+  const drawing=document.querySelector(".flow-layout svg");
+  if(result.scope&&animate&&!motion.matches&&typeof drawing.animate==="function"){
+   flowAnimation=drawing.animate([{opacity:.55,transform:"translateY(3px)"},{opacity:1,transform:"translateY(0)"}],{duration:185,easing:"ease-out"});
+  }
+ }
+ motion.addEventListener?.("change",()=>{if(motion.matches)flowAnimation?.cancel();});
  function get(){return Object.fromEntries(controlIds.map(k=>[k,["day","window"].includes(k)?$(k).valueAsNumber||Number($(k).value):$(k).value]));}
  function readable(k,v){
   if(v==="all")return "all";
@@ -55,6 +80,7 @@
   current=ReleaseRules.review(model,q);
   const eligible=current.counts["Release eligible"]||0,scheduled=current.counts.Scheduled||0,held=current.scope-eligible-scheduled;
   const stats={filed:current.scope,eligible,scheduled,held};
+  drawFlow(current,Boolean(past));
   for(const [id,value] of Object.entries(stats))$(id).textContent=fmt(value);
   const changes=past?controlIds.filter(k=>q[k]!==past.q[k]):[];
   const facts="In scope "+fmt(stats.filed)+", eligible "+fmt(eligible)+", scheduled "+fmt(scheduled)+", held "+fmt(held)+", displayed "+fmt(current.visible.length)+".";

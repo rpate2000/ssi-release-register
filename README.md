@@ -20,7 +20,7 @@ The strict setting moves **796,971** requests to evidence hold: **759,579** from
 
 [Verified full-run output](audit-scale.jsonl) records both exact policy breakdowns. Python and SQLite agreed on each of 120 chunks under both policies; all 6,000,000 rows were counted once per policy.
 
-The browser runs a reproducible **1,440-row sample**, not the larger batch. Its day-180 values are 863 eligible under standard policy and 668 under strict policy. Change the review day, filing lookback, venue, account class, evidence policy, or outcome. The adaptive **What changed?** box compares with the previous valid view, distinguishes scope and policy changes, and makes clear that the outcome filter changes displayed rows only. Select any row to inspect its evidence; the CSV exports all rows matching the displayed filter, not only the current page.
+The browser runs a reproducible **1,440-row sample**, not the larger batch. Its day-180 values are 863 eligible under standard policy and 668 under strict policy. Change the review day, filing lookback, venue, account class, evidence policy, or outcome. A four-exit ribbon splits the current filing scope into eligible, scheduled, evidence hold, and other holds. Each ribbon has the same denominator and a corresponding count and percentage. The adaptive **What changed?** box compares with the previous valid view, distinguishes scope and policy changes, and makes clear that the outcome filter changes displayed rows only. Select any row to inspect its evidence; the CSV exports all rows matching the displayed filter, not only the current page.
 
 ## What this demonstrates
 

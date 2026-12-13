@@ -32,3 +32,14 @@ test("audit export masks approvals unavailable on the selected day",()=>{
  const line=rules.csv([{...row,outcome:"Awaiting approval"}],row.opened).trim().split(/\r?\n/)[1];
  assert.equal(line.split(",")[8],"");
 });
+test("flow partitions scoped rows with the same denominator and ignores display-only filtering",()=>{
+ const scope=rules.review(rows,base);
+ const first=rules.splitFlow(scope);
+ assert.deepEqual(first,{eligible:863,scheduled:43,evidence:76,control:458});
+ const filtered=rules.review(rows,{...base,outcome:"Overlap"});
+ assert.equal(filtered.visible.length,101);
+ assert.deepEqual(rules.splitFlow(filtered),first);
+ const strict=rules.splitFlow(rules.review(rows,{...base,policy:"strict"}));
+ assert.deepEqual(strict,{eligible:668,scheduled:35,evidence:279,control:458});
+ assert.equal(Object.values(strict).reduce((a,b)=>a+b,0),scope.scope);
+});
