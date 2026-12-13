@@ -1,6 +1,9 @@
+import csv
+import tempfile
 import unittest
+from pathlib import Path
 from collections import Counter
-from register import decision, generate, sql_audit
+from register import decision, generate, sql_audit, stream_audit
 
 
 class Rules(unittest.TestCase):
@@ -40,6 +43,18 @@ class Rules(unittest.TestCase):
         for day in (1, 60, 120, 180):
             for mode in ("strict", "standard"):
                 self.assertEqual(Counter(decision(r, day, mode) for r in rows), sql_audit(rows, day, mode))
+
+    def test_streamed_audit_and_csv_span_chunk_boundaries(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            out = Path(scratch) / "fixture.csv"
+            counts = stream_audit(1033, 20261214, out, chunk_size=127)
+            with out.open(newline="", encoding="utf-8") as fp:
+                rows = list(csv.DictReader(fp))
+        self.assertEqual(len(rows), 1033)
+        self.assertEqual(len({r["ticket"] for r in rows}), 1033)
+        self.assertEqual(rows[-1]["ticket"], "CHANGE-001033")
+        for day, mode in counts:
+            self.assertEqual(counts[day, mode], sql_audit(generate(1033, 20261214), day, mode))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,8 @@
 """Fictional settlement instruction release register, standard library only."""
 import argparse, csv, json, random, sqlite3
 from collections import Counter
+from contextlib import ExitStack
+from itertools import islice
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -73,15 +75,66 @@ def sql_audit(rows, as_of, mode):
         return dict(db.execute(q, {"as_of": as_of, "mode": mode}).fetchall())
 
 
+
+def stream_audit(n, seed, out=None, chunk_size=50000):
+    """Compare independent SQL and Python gates in bounded-memory chunks."""
+    if n < 1 or chunk_size < 1:
+        raise ValueError("rows and chunk size must be positive")
+    iterator = iter(generate(n, seed))
+    q = (ROOT / "sql/review.sql").read_text()
+    ddl = ", ".join(f"{k} {'TEXT' if k in FIELDS[:3] else 'INTEGER'} NOT NULL" for k in FIELDS)
+    check = [(180,"standard"), (180,"strict")]
+    totals = {point: Counter() for point in check}
+    loaded = 0
+    with ExitStack() as ctx:
+        db = sqlite3.connect(":memory:")
+        ctx.callback(db.close)
+        db.execute(f"CREATE TABLE requests({ddl})")
+        writer = None
+        if out:
+            fp = ctx.enter_context(Path(out).open("w", newline="", encoding="utf-8"))
+            writer = csv.DictWriter(fp, fieldnames=FIELDS)
+            writer.writeheader()
+        while batch := list(islice(iterator, chunk_size)):
+            if writer:
+                writer.writerows(batch)
+            db.execute("DELETE FROM requests")
+            db.executemany(
+                f"INSERT INTO requests VALUES ({','.join('?' for _ in FIELDS)})",
+                (tuple(r[k] for k in FIELDS) for r in batch))
+            for day, mode in check:
+                expected = Counter(decision(r, day, mode) for r in batch)
+                actual = Counter(dict(db.execute(q, {"as_of": day, "mode": mode}).fetchall()))
+                if expected != actual:
+                    raise ValueError(f"SQL/Python mismatch after {loaded} rows: {day}, {mode}")
+                totals[day,mode].update(actual)
+            loaded += len(batch)
+    if loaded != n or any(sum(q.values()) != n for q in totals.values()):
+        raise ValueError("Scaled audit did not account for every row")
+    return totals
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--rows", type=int, default=180000)
+    parser.add_argument("--rows", type=int, default=None)
+    parser.add_argument("--scale", action="store_true", help="Streaming full run (6 million rows by default)")
+    parser.add_argument("--chunk-size", type=int, default=50000)
     parser.add_argument("--seed", type=int, default=20261214)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--demo", type=Path, help="Write a browser-readable JavaScript fixture")
     args = parser.parse_args()
-    if args.rows < 1:
-        parser.error("--rows must be positive")
+    if args.rows is None:
+        args.rows = 6000000 if args.scale else 180000
+    if args.rows < 1 or args.chunk_size < 1:
+        parser.error("--rows and --chunk-size must be positive")
+    if args.scale:
+        if args.demo:
+            parser.error("--scale is not for browser fixture generation")
+        totals = stream_audit(args.rows, args.seed, args.out, args.chunk_size)
+        for (day, mode), result in totals.items():
+            print(json.dumps({"day": day, "policy": mode, "records": args.rows,
+                              "counts": dict(sorted(result.items())), "sqlite_parity": True}))
+        return
     rows = list(generate(args.rows, args.seed))
     if args.out:
         with args.out.open("w", newline="", encoding="utf-8") as fp:
